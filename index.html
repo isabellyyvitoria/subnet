@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Calculadora visual de sub-rede</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topo">
+    <span class="marca">TIABC Vagas</span>
+    <span class="area">Redes de computadores</span>
+  </div>
+
+  <h1>Calculadora visual de sub-rede</h1>
+  <p class="intro">Desenvolvi esta calculadora para <strong>enxergar</strong> o que acontece quando um endereço IPv4 é dividido entre rede e hosts. Informe o IP e o prefixo: os bits, a faixa de endereços e a divisão em sub-redes se atualizam na hora.</p>
+
+  <!-- Entrada do IP e resumo do cálculo -->
+  <div class="painel">
+    <div class="grade">
+      <div>
+        <label class="rotulo" for="ip">Endereço IPv4</label>
+        <div class="campo-ip">
+          <input type="text" id="ip" value="192.168.1.10" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="erro-ip">
+          <div class="prefixo">
+            <span aria-hidden="true">/</span>
+            <input type="number" id="prefixo-num" value="24" min="0" max="32" aria-label="Prefixo CIDR, de 0 a 32">
+          </div>
+        </div>
+        <p class="erro" id="erro-ip" role="alert"></p>
+
+        <div class="slider-linha">
+          <label class="rotulo" for="prefixo" style="margin:0">Prefixo</label>
+          <input type="range" id="prefixo" min="0" max="32" step="1" value="24">
+          <output id="prefixo-out" for="prefixo">/24</output>
+        </div>
+        <p class="mascara-linha">Máscara de sub-rede: <b id="mascara-txt">255.255.255.0</b></p>
+
+        <div class="presets">
+          <p>Exemplos para testar</p>
+          <div class="chips">
+            <button type="button" class="chip" aria-pressed="false" data-ip="192.168.1.10" data-p="24">Rede doméstica <span class="mono">192.168.1.10/24</span></button>
+            <button type="button" class="chip" aria-pressed="false" data-ip="10.20.30.40" data-p="16">Empresa <span class="mono">10.20.30.40/16</span></button>
+            <button type="button" class="chip" aria-pressed="false" data-ip="172.16.5.200" data-p="26">Filial <span class="mono">172.16.5.200/26</span></button>
+            <button type="button" class="chip" aria-pressed="false" data-ip="203.0.113.77" data-p="28">Bloco de documentação <span class="mono">203.0.113.77/28</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="resumo" aria-live="polite">
+        <p class="rot" id="r-rot">Endereço de rede</p>
+        <p class="rede" id="r-rede">192.168.1.0/24</p>
+        <p class="faixa" id="r-faixa">Hosts utilizáveis de <b id="r-primeiro">192.168.1.1</b> até <b id="r-ultimo">192.168.1.254</b></p>
+        <p class="aviso-host" id="aviso-host" hidden></p>
+        <div class="numeros">
+          <div class="n"><b id="r-hosts">254</b><span>hosts utilizáveis</span></div>
+          <div class="n"><b id="r-total">256</b><span>endereços no bloco</span></div>
+          <div class="n"><b id="r-bcast">192.168.1.255</b><span>broadcast</span></div>
+          <div class="n"><b id="r-tipo">Privado</b><span>tipo do endereço</span></div>
+        </div>
+        <button type="button" class="btn-copiar" id="copiar">Copiar resumo do cálculo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bits de rede e de host, clicáveis -->
+  <section class="bloco dependente">
+    <h2>Os 32 bits do endereço</h2>
+    <p class="sub">Os primeiros bits identificam a rede e o restante identifica o host dentro dela. Toque em qualquer bit para inverter o valor dele e ver o endereço mudar.</p>
+    <div class="cartao">
+      <div class="legenda">
+        <span><i class="i-rede"></i>Bits de rede (<span id="leg-rede">24</span>)</span>
+        <span><i class="i-host"></i>Bits de host (<span id="leg-host">8</span>)</span>
+      </div>
+      <div class="octetos" id="octetos"></div>
+      <p class="divisor-nota" id="divisor-nota"></p>
+    </div>
+  </section>
+
+  <!-- Faixa de endereços do bloco -->
+  <section class="bloco dependente">
+    <h2>Faixa de endereços do bloco</h2>
+    <p class="sub" id="faixa-sub">O primeiro endereço nomeia a rede e o último é o broadcast, usado para falar com todos os hosts de uma vez. O que sobra no meio é endereço utilizável.</p>
+    <div class="cartao">
+      <div class="faixa-barra" aria-hidden="true">
+        <div class="f-rede" id="f-rede-seg">Rede</div>
+        <div class="f-uso" id="f-uso-txt">254 hosts utilizáveis</div>
+        <div class="f-bcast" id="f-bcast-seg">Broadcast</div>
+      </div>
+      <div class="faixa-legenda">
+        <span id="f-rede-leg"><b id="f-rede-ip">192.168.1.0</b></span>
+        <span><b id="f-meio-ip">192.168.1.1 – 192.168.1.254</b></span>
+        <span id="f-bcast-leg"><b id="f-bcast-ip">192.168.1.255</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Resultado completo -->
+  <section class="bloco dependente">
+    <h2>Resultado completo</h2>
+    <div class="cartao">
+      <dl class="resultados" id="resultados"></dl>
+      <p class="nota" id="nota-especial"></p>
+    </div>
+  </section>
+
+  <!-- Divisão em sub-redes menores -->
+  <section class="bloco dependente">
+    <h2>Dividir esta rede em sub-redes menores</h2>
+    <p class="sub">Emprestar bits da parte de host cria redes menores dentro do bloco. Escolha em quantas partes dividir e veja o endereço, a faixa utilizável e o broadcast de cada uma.</p>
+    <div class="cartao">
+      <div class="div-botoes" id="div-botoes" role="group" aria-label="Quantidade de sub-redes"></div>
+      <div class="div-barra" id="div-barra" aria-hidden="true"></div>
+      <p class="sub" id="div-resumo" style="margin-bottom:12px"></p>
+      <div class="tabela-wrap" id="div-tabela-wrap">
+        <table>
+          <thead><tr><th>Sub-rede</th><th>Rede</th><th>Hosts utilizáveis</th><th>Broadcast</th></tr></thead>
+          <tbody id="div-tabela"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Operação AND com a máscara -->
+  <section class="bloco dependente">
+    <h2>Como o endereço de rede é encontrado</h2>
+    <p class="sub">O roteador faz uma operação <strong>AND</strong> bit a bit entre o IP e a máscara. Onde a máscara tem 1, o bit do IP é mantido; onde tem 0, o resultado é 0. É assim que ele decide se um destino está na rede local ou fora dela.</p>
+    <div class="cartao">
+      <div class="and-linhas">
+        <div class="linha-and"><span class="nome">IP</span><span class="bits-txt" id="and-ip"></span></div>
+        <div class="linha-and"><span class="nome">Máscara</span><span class="bits-txt" id="and-mascara"></span></div>
+        <div class="linha-and resultado"><span class="nome">IP AND máscara</span><span class="bits-txt" id="and-rede"></span></div>
+      </div>
+      <p class="nota" id="and-nota"></p>
+    </div>
+  </section>
+
+  <!-- Exercício para praticar -->
+  <section class="bloco">
+    <h2>Exercício rápido</h2>
+    <p class="sub">Para fixar o cálculo sem depender da calculadora: resolva de cabeça ou no papel e confira aqui.</p>
+    <div class="cartao">
+      <p class="ex-enunciado" id="ex-enunciado"></p>
+      <div class="ex-campos">
+        <div>
+          <label class="rotulo" for="ex-rede">Endereço de rede</label>
+          <input type="text" id="ex-rede" placeholder="Ex.: 192.168.1.64" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label class="rotulo" for="ex-hosts">Hosts utilizáveis</label>
+          <input type="text" id="ex-hosts" placeholder="Ex.: 62" inputmode="numeric" autocomplete="off">
+        </div>
+      </div>
+      <div class="ex-acoes">
+        <button type="button" class="btn primario" id="ex-conferir">Conferir resposta</button>
+        <button type="button" class="btn" id="ex-novo">Novo exercício</button>
+      </div>
+      <p class="ex-retorno" id="ex-retorno" role="status"></p>
+      <p class="placar" id="ex-placar"></p>
+    </div>
+  </section>
+
+  <footer>
+    <p class="assinatura"><b>Isabelly Santos</b>
+      <span>Técnica em Redes de Computadores · Fundadora do TIABC Vagas</span>
+    </p>
+    <nav aria-label="Perfis">
+      <a href="https://www.linkedin.com/in/isabellysvantos/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/isabellyyvitoria" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </footer>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
